@@ -19,5 +19,5 @@ FIND_ROUTE_QUERY = """
 INSERT_ROUTE_QUERY = """
     INSERT INTO email_relay_route (incoming_from, incoming_to, forward_from, forward_to)
     VALUES (%s, %s, %s, %s)
-    ON CONFLICT (lower(incoming_from), lower(incoming_to)) DO NOTHING;
+    ON CONFLICT (incoming_from, incoming_to) DO NOTHING;
 """

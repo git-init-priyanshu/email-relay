@@ -6,6 +6,15 @@ def _body(message, subtype):
     return part.get_content() if part else ""
 
 
+def _addrs(message, header_name):
+    result = []
+    for header in message.get_all(header_name, []):
+        for address in header.addresses:
+            if address.addr_spec:
+                result.append(address.addr_spec)
+    return result
+
+
 def parse_email(raw_bytes):
     message = message_from_bytes(raw_bytes, policy=policy.default)
 
@@ -13,12 +22,9 @@ def parse_email(raw_bytes):
     sender = from_header.addresses[0] if from_header and from_header.addresses else None
     from_name = sender.display_name if sender else ""
     from_email = sender.addr_spec if sender else ""
-    to_and_cc = message.get_all("To", []) + message.get_all("Cc", [])
-    recipients = []
-    for header in to_and_cc:
-        for address in header.addresses:
-            if address.addr_spec:
-                recipients.append(address.addr_spec)
+    recipients = _addrs(message, "To")
+    cc = _addrs(message, "Cc")
+    bcc = _addrs(message, "Bcc")
 
     attachments = []
     for msg in message.iter_attachments():
@@ -39,6 +45,8 @@ def parse_email(raw_bytes):
         "from_name": from_name,
         "from_email": from_email,
         "recipients": recipients,
+        "cc": cc,
+        "bcc": bcc,
         "subject": message.get("Subject", ""),
         "text": _body(message, "plain"),
         "html": _body(message, "html"),

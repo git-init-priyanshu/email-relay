@@ -117,6 +117,8 @@ def process_email(location):
                 subject=parsed_email["subject"],
                 text=parsed_email["text"],
                 html=parsed_email["html"],
+                cc_emails=parsed_email["cc"],
+                bcc_emails=parsed_email["bcc"],
                 attachments=parsed_email["attachments"],
             )
             forwarded = True

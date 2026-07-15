@@ -1,9 +1,10 @@
-"""Outbound delivery via SendGrid."""
 import base64
 
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import (
     Attachment,
+    Bcc,
+    Cc,
     Disposition,
     Email,
     FileContent,
@@ -43,9 +44,10 @@ def send_relayed_email(
     subject: str,
     text: str,
     html: str,
+    cc_emails: list[str] | None = None,
+    bcc_emails: list[str] | None = None,
     attachments: list[dict] | None = None,
 ) -> int:
-    """Send a masked email. From/Reply-To are the relay alias so replies come back."""
     message = Mail(
         from_email=Email(from_alias, from_name or None),
         to_emails=To(to_email),
@@ -54,6 +56,16 @@ def send_relayed_email(
         html_content=html or None,
     )
     message.reply_to = ReplyTo(from_alias)
+
+    cc_seen = set()
+    for cc_email in cc_emails or []:
+        if cc_email and cc_email != to_email:
+            message.add_cc(Cc(cc_email))
+            cc_seen.add(cc_email)
+
+    for bcc_email in bcc_emails or []:
+        if bcc_email and bcc_email != to_email and bcc_email not in cc_seen:
+            message.add_bcc(Bcc(bcc_email))
 
     for attachment in _build_attachments(attachments or []):
         message.add_attachment(attachment)

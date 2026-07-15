@@ -9,7 +9,8 @@ def _body(message, subtype):
 def parse_email(raw_bytes):
     message = message_from_bytes(raw_bytes, policy=policy.default)
 
-    sender = message["From"].addresses[0] if message["From"] else None
+    from_header = message["From"]
+    sender = from_header.addresses[0] if from_header and from_header.addresses else None
     from_name = sender.display_name if sender else ""
     from_email = sender.addr_spec if sender else ""
     to_and_cc = message.get_all("To", []) + message.get_all("Cc", [])

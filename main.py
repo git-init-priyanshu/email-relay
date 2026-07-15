@@ -4,6 +4,7 @@ import aws
 import config
 from db_util import DatabaseError, run_query, run_transaction
 from email_parser import parse_email
+import mailer
 from sql_queries import (
     FIND_ACTUAL_BY_RELAY_QUERY,
     FIND_ROUTE_QUERY,
@@ -109,13 +110,14 @@ def process_email(location):
             continue
 
         try:
-            aws.enqueue_send(
-                {
-                    "bucket": bucket,
-                    "key": key,
-                    "forward_from": forward_from,
-                    "forward_to": forward_to,
-                }
+            mailer.send_relayed_email(
+                from_alias=forward_from,
+                from_name=parsed_email["from_name"],
+                to_email=forward_to,
+                subject=parsed_email["subject"],
+                text=parsed_email["text"],
+                html=parsed_email["html"],
+                attachments=parsed_email["attachments"],
             )
             forwarded = True
         except Exception as e:

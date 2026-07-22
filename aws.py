@@ -15,6 +15,9 @@ def extract_email_location(sqs_record):
     receipt = notification["receipt"]
     action = receipt["action"]
 
+    # TODO: receipt carries spfVerdict/dkimVerdict/spamVerdict/virusVerdict;
+    # we discard them. Drop or quarantine messages that fail these checks
+    # instead of relaying/minting aliases for forged senders.
     return {
         "bucket": action["bucketName"],
         "key": action["objectKey"],

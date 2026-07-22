@@ -52,19 +52,24 @@ def send_relayed_email(
         from_email=Email(from_alias, from_name or None),
         to_emails=To(to_email),
         subject=subject or "(no subject)",
-        plain_text_content=text or None,
+        plain_text_content=text or (None if html else " "),
         html_content=html or None,
     )
     message.reply_to = ReplyTo(from_alias)
+    # TODO: preserve Message-ID/In-Reply-To/References so replies thread
+    # correctly in clients that don't fall back to subject+participant matching.
 
+    to_lower = (to_email or "").lower()
     cc_seen = set()
     for cc_email in cc_emails or []:
-        if cc_email and cc_email != to_email:
+        cc_lower = (cc_email or "").lower()
+        if cc_lower and cc_lower != to_lower and cc_lower not in cc_seen:
             message.add_cc(Cc(cc_email))
-            cc_seen.add(cc_email)
+            cc_seen.add(cc_lower)
 
     for bcc_email in bcc_emails or []:
-        if bcc_email and bcc_email != to_email and bcc_email not in cc_seen:
+        bcc_lower = (bcc_email or "").lower()
+        if bcc_lower and bcc_lower != to_lower and bcc_lower not in cc_seen:
             message.add_bcc(Bcc(bcc_email))
 
     for attachment in _build_attachments(attachments or []):
@@ -76,4 +81,6 @@ def send_relayed_email(
         raise RuntimeError(
             f"SendGrid rejected the message: {response.status_code} {response.body}"
         )
+    print("Email sent: from, to, cc, bcc")
+    print(from_alias, to_email, cc_emails, bcc_emails)
     return response.status_code

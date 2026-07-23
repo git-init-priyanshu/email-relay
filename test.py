@@ -27,7 +27,7 @@ def fetch_messages():
     # Note: the IAM user cannot call sqs:GetQueueAttributes, so we only
     # receive_message() here and never inspect queue attributes.
     # VisibilityTimeout must exceed the full processing time (S3 download +
-    # DB lookup + SendGrid send) so the receipt handle is still valid when we
+    # DB lookup + SES send) so the receipt handle is still valid when we
     # delete successful messages below.
     response = sqs.receive_message(
         QueueUrl=QUEUE_URL,

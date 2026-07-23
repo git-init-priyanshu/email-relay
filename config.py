@@ -16,15 +16,31 @@ def _require(name: str) -> str:
 AWS_REGION = os.getenv("AWS_REGION", "us-west-2")
 S3_BUCKET = os.getenv("S3_BUCKET", "ontimehire")
 S3_PREFIX = os.getenv("S3_PREFIX", "ses/")
+QUARANTINE_PREFIX = os.getenv("QUARANTINE_PREFIX", "quarantine/")
+
+# Delivery backend: "ses" or "sendgrid".
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "sendgrid")
+
+# SES delivery
+SES_CONFIGURATION_SET = os.getenv("SES_CONFIGURATION_SET", "")
+
+# SendGrid SMTP relay (used when EMAIL_BACKEND == "sendgrid")
+SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
+SENDGRID_SMTP_HOST = os.getenv("SENDGRID_SMTP_HOST", "smtp.sendgrid.net")
+SENDGRID_SMTP_PORT = int(os.getenv("SENDGRID_SMTP_PORT", "587"))
 
 # Relay
 RELAY_DOMAIN = os.getenv("RELAY_DOMAIN", "mail.qualitytalentgroup.com")
 
-# SQS queue consumed by the send lambda (lambda_function.send_handler)
-SEND_QUEUE_URL = os.getenv("SEND_QUEUE_URL", "")
+# Maximum To+Cc participants placed on a masked copy before we collapse the
+# header down to just the recipient and the sender.
+MAX_HEADER_RECIPIENTS = int(os.getenv("MAX_HEADER_RECIPIENTS", "20"))
 
-# SendGrid
-SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
+# Drop a message once it has been relayed this many times (loop guard).
+MAX_RELAY_HOPS = int(os.getenv("MAX_RELAY_HOPS", "2"))
+
+# What to do with messages SES flags as spam: "drop" or "relay".
+SPAM_ACTION = os.getenv("SPAM_ACTION", "drop")
 
 # Email relay provisioning API (mints a relay alias for an unmapped sender)
 EMAIL_RELAY_API_URL = os.getenv(

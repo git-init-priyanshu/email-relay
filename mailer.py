@@ -3,13 +3,7 @@ import uuid
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
-import boto3
-
 import config
-
-
-def _ses_client():
-    return boto3.client("ses", region_name=config.AWS_REGION)
 
 
 def _format_list(participants: list[tuple[str, str]]) -> str:
@@ -85,16 +79,6 @@ def build_raw_message(
     return message
 
 
-def _send_via_ses(message, forward_from, forward_to, ses_client=None):
-    """Deliver through SES SendRawEmail. Envelope = Destinations, headers = MIME."""
-    client = ses_client or _ses_client()
-    client.send_raw_email(
-        Source=forward_from,
-        Destinations=[forward_to],
-        RawMessage={"Data": message.as_bytes()},
-    )
-
-
 def _send_via_sendgrid(message, forward_from, forward_to):
     """Deliver through SendGrid SMTP relay. RCPT TO = envelope, headers = MIME."""
     with smtplib.SMTP(config.SENDGRID_SMTP_HOST, config.SENDGRID_SMTP_PORT) as smtp:
@@ -118,7 +102,6 @@ def send_relayed_email(
     references: str | None = None,
     relay_hops: int = 0,
     envelope_to: str | None = None,
-    ses_client=None,
 ) -> str:
     relay_message_id = make_msgid(domain=config.RELAY_DOMAIN)
     message = build_raw_message(
@@ -140,10 +123,7 @@ def send_relayed_email(
     print("from, to, to_header, cc_header")
     print(forward_from, forward_to, to_header, cc_header)
 
-    if config.EMAIL_BACKEND == "sendgrid":
-        _send_via_sendgrid(message, forward_from, forward_to)
-    else:
-        _send_via_ses(message, forward_from, forward_to, ses_client=ses_client)
+    _send_via_sendgrid(message, forward_from, forward_to)
 
     print(f"Relayed to {forward_to} as {forward_from} (msgid {relay_message_id})")
     return relay_message_id

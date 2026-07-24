@@ -20,7 +20,7 @@ def relay_headers(
     Returns [(display_name, addr), ...] safe for the masked copy:
       - addr already on relay_domain  -> keep as-is
       - addr has a known alias        -> replace with alias (keep display name)
-      - unknown external addr         -> drop
+      - unknown external addr         -> keep as-is (already visible on the thread)
     Case-insensitive matching; original order preserved; deduped by lower(addr).
     """
     suffix = "@" + relay_domain.lower()
@@ -37,7 +37,7 @@ def relay_headers(
         elif addr_lower in alias_lookup:
             masked = alias_lookup[addr_lower]
         else:
-            continue
+            masked = addr
 
         masked_lower = masked.lower()
         if masked_lower in seen:
@@ -104,19 +104,39 @@ def translate_message_ids(header_value):
     return " ".join(out) if changed else header_value
 
 
-def compose_headers(parsed_email_data, alias_lookup, incoming_to, forward_from):
-    """Build alias-only To/Cc lists for one recipient's masked copy."""
+def _reveal_own_alias(participants, incoming_to, forward_to):
+    """Swap this recipient's own relay alias for their real address.
+
+    They know their own address; showing the alias is confusing. Other relay
+    users stay masked behind their aliases.
+    """
+    alias_lower = incoming_to.lower()
+    return [
+        (name, forward_to if addr.lower() == alias_lower else addr)
+        for name, addr in participants
+    ]
+
+
+def compose_headers(parsed_email_data, alias_lookup, incoming_to, forward_from, forward_to):
+    """Build To/Cc lists for one recipient's relayed copy.
+
+    Masks other relay users behind aliases, but shows this recipient their own
+    real address and keeps external co-recipients visible.
+    """
     relay_domain = config.RELAY_DOMAIN
     to_header = relay_headers(parsed_email_data["to"], alias_lookup, relay_domain)
     cc_header = relay_headers(parsed_email_data["cc"], alias_lookup, relay_domain)
 
+    to_header = _reveal_own_alias(to_header, incoming_to, forward_to)
+    cc_header = _reveal_own_alias(cc_header, incoming_to, forward_to)
+
     present = {a.lower() for _, a in to_header} | {a.lower() for _, a in cc_header}
-    if incoming_to.lower() not in present:
-        to_header = to_header + [("", incoming_to)]
+    if forward_to.lower() not in present:
+        to_header = to_header + [("", forward_to)]
 
     if len(to_header) + len(cc_header) > config.MAX_HEADER_RECIPIENTS:
-        print(f"Header recipients capped for {incoming_to}")
-        to_header = [("", incoming_to)]
+        print(f"Header recipients capped for {forward_to}")
+        to_header = [("", forward_to)]
         cc_header = [(parsed_email_data["from_name"] or "", forward_from)]
 
     return to_header, cc_header

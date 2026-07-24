@@ -18,9 +18,6 @@ S3_BUCKET = os.getenv("S3_BUCKET", "ontimehire")
 S3_PREFIX = os.getenv("S3_PREFIX", "ses/")
 QUARANTINE_PREFIX = os.getenv("QUARANTINE_PREFIX", "quarantine/")
 
-# Delivery backend: "ses" or "sendgrid".
-EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "sendgrid")
-
 # SES delivery
 SES_CONFIGURATION_SET = os.getenv("SES_CONFIGURATION_SET", "")
 

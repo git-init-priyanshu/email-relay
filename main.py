@@ -99,7 +99,7 @@ def forward_to_recipients(
             continue
 
         to_header, cc_header = compose_headers(
-            parsed_email_data, alias_lookup, incoming_to, forward_from
+            parsed_email_data, alias_lookup, incoming_to, forward_from, forward_to
         )
 
         relay_msg_id = mailer.send_relayed_email(
@@ -144,9 +144,17 @@ def perform_checks(record_data, parsed_email_data, incoming_from, message_id):
     bucket = record_data["bucket"]
     key = record_data["key"]
 
-    if record_data.get("virus_verdict") == "FAIL":
-        print(f"Virus verdict FAIL, dropping {key}")
-        return "virus"
+    if not incoming_from:
+        return "no_mapping"
+
+    if incoming_from.endswith("@" + config.RELAY_DOMAIN.lower()):
+        print(f"Sender {incoming_from} on relay domain, not relaying {key}")
+        return "relay_domain_sender"
+
+    # Envelope recipients (SES RCPT TO) are the only routing input.
+    if not record_data.get("recipients"):
+        print(f"No envelope recipients for {key}")
+        return "no_envelope"
 
     if parsed_email_data["relay_hops"] >= config.MAX_RELAY_HOPS:
         print(
@@ -154,12 +162,9 @@ def perform_checks(record_data, parsed_email_data, incoming_from, message_id):
         )
         return "loop_detected"
 
-    if not incoming_from:
-        return "no_mapping"
-
-    if incoming_from.endswith("@" + config.RELAY_DOMAIN.lower()):
-        print(f"Sender {incoming_from} on relay domain, not relaying {key}")
-        return "relay_domain_sender"
+    if record_data.get("virus_verdict") == "FAIL":
+        print(f"Virus verdict FAIL, dropping {key}")
+        return "virus"
 
     if record_data.get("dmarc_verdict") == "FAIL":
         aws.quarantine_email(bucket, key)
@@ -177,11 +182,6 @@ def perform_checks(record_data, parsed_email_data, incoming_from, message_id):
     if record_data.get("spam_verdict") == "FAIL" and config.SPAM_ACTION == "drop":
         print(f"Spam verdict FAIL, dropping {key}")
         return "spam"
-
-    # Envelope recipients (SES RCPT TO) are the only routing input.
-    if not record_data.get("recipients"):
-        print(f"No envelope recipients for {key}")
-        return "no_envelope"
 
     return None
 

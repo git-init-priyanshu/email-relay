@@ -4,6 +4,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
 import config
+import helpers
 
 
 def _format_list(participants: list[tuple[str, str]]) -> str:
@@ -64,8 +65,12 @@ def build_raw_message(
     if references:
         message["References"] = references
 
-    message["X-Relay-Id"] = relay_id or str(uuid.uuid4())
+    relay_identifier = relay_id or str(uuid.uuid4())
+    message["X-Relay-Id"] = relay_identifier
     message["X-Relay-Hops"] = str(relay_hops)
+    signature = helpers.relay_signature(relay_identifier)
+    if signature:
+        message["X-Relay-Signature"] = signature
     if envelope_to:
         message["X-Relay-Envelope-To"] = envelope_to
     if config.SES_CONFIGURATION_SET:

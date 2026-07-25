@@ -10,6 +10,7 @@ from helpers import (
     get_or_create_contact,
     is_authorized_mailbox,
     is_relay_domain,
+    is_trusted_internal_hop,
     rewrite_forward_participants,
     rewrite_reply_participants,
     translate_message_ids,
@@ -38,13 +39,25 @@ def perform_checks(record_data, parsed_email_data, incoming_from, message_id):
         print(f"Virus verdict FAIL, dropping {key}")
         return "virus"
 
-    if record_data.get("dmarc_verdict") == "FAIL":
+    # Our own alias->alias hops legitimately break DMARC/SPF alignment (From is
+    # rewritten to the relay domain). Trust them only when they carry a valid
+    # signature we minted; external mail can never forge this.
+    internal_hop = is_trusted_internal_hop(
+        parsed_email_data.get("relay_id"), parsed_email_data.get("relay_signature")
+    )
+
+    if (
+        not internal_hop
+        and record_data.get("dmarc_verdict") == "FAIL"
+        and (record_data.get("dmarc_policy") in config.DMARC_ENFORCED_POLICIES)
+    ):
         # aws.quarantine_email(bucket, key)
-        print(f"DMARC FAIL, quarantined {key}")
+        print(f"DMARC FAIL (policy={record_data.get('dmarc_policy')}), dropping {key}")
         return "dmarc_fail"
 
     if (
-        record_data.get("spf_verdict") == "FAIL"
+        not internal_hop
+        and record_data.get("spf_verdict") == "FAIL"
         and record_data.get("dkim_verdict") == "FAIL"
     ):
         # aws.quarantine_email(bucket, key)

@@ -5,13 +5,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def _require(name: str) -> str:
-    value = os.getenv(name)
-    if not value:
-        raise RuntimeError(f"Missing required environment variable: {name}")
-    return value
-
-
 # AWS
 AWS_REGION = os.getenv("AWS_REGION", "us-west-2")
 S3_BUCKET = os.getenv("S3_BUCKET", "ontimehire")
@@ -29,6 +22,12 @@ SENDGRID_SMTP_PORT = int(os.getenv("SENDGRID_SMTP_PORT", "587"))
 # Relay
 RELAY_DOMAIN = os.getenv("RELAY_DOMAIN", "mail.qualitytalentgroup.com")
 
+# Secret used to HMAC-sign our own relayed hops (X-Relay-Signature). Lets the
+# relay recognise its own alias->alias hops and skip the DMARC/auth quarantine
+# that forwarding legitimately breaks. Empty disables the bypass entirely, so an
+# unsigned message can never spoof its way past DMARC.
+RELAY_SECRET = os.getenv("RELAY_SECRET", "")
+
 # Maximum To+Cc participants placed on a masked copy before we collapse the
 # header down to just the recipient and the sender.
 MAX_HEADER_RECIPIENTS = int(os.getenv("MAX_HEADER_RECIPIENTS", "20"))
@@ -39,6 +38,14 @@ MAX_RELAY_HOPS = int(os.getenv("MAX_RELAY_HOPS", "3"))
 
 # What to do with messages SES flags as spam: "drop" or "relay".
 SPAM_ACTION = os.getenv("SPAM_ACTION", "drop")
+
+# Quarantine a DMARC FAIL only when the From domain's published policy is one of
+# these. p=none (monitoring) is delivered, matching normal MTA behaviour.
+DMARC_ENFORCED_POLICIES = {
+    p.strip().lower()
+    for p in os.getenv("DMARC_ENFORCED_POLICIES", "quarantine,reject").split(",")
+    if p.strip()
+}
 
 # Email relay provisioning API (mints a relay alias for an unmapped sender)
 EMAIL_RELAY_API_URL = os.getenv(

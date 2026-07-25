@@ -33,6 +33,7 @@ def parse_email(raw_bytes):
     in_reply_to = (message.get("In-Reply-To") or "").strip() or None
     references = (message.get("References") or "").strip() or None
     relay_id = (message.get("X-Relay-Id") or "").strip() or None
+    relay_signature = (message.get("X-Relay-Signature") or "").strip() or None
     relay_hops = _hops(message.get("X-Relay-Hops"))
 
     sender = from_header.addresses[0] if from_header and from_header.addresses else None
@@ -67,5 +68,6 @@ def parse_email(raw_bytes):
         "in_reply_to": in_reply_to,
         "references": references,
         "relay_id": relay_id,
+        "relay_signature": relay_signature,
         "relay_hops": relay_hops,
     }

@@ -25,6 +25,9 @@ def extract_email_location(sqs_record):
         "bucket": action["bucketName"],  # S3 bucket name
         "key": action["objectKey"],  # S3 object key
         "recipients": receipt.get("recipients"),
+        # DMARC policy the From domain published (none/quarantine/reject). Only
+        # enforce a DMARC FAIL when the owner asked for it; p=none means monitor.
+        "dmarc_policy": (receipt.get("dmarcPolicy") or "").strip().lower() or None,
         # SES auth/content checks; PASS/FAIL/GRAY, GRAY when not evaluated.
         "spf_verdict": _verdict(
             receipt, "spfVerdict"

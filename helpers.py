@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import re
 import secrets
 
@@ -26,6 +28,24 @@ def dedupe_recipients(recipients):
 
 def is_relay_domain(address):
     return (address or "").strip().lower().endswith("@" + config.RELAY_DOMAIN.lower())
+
+
+def relay_signature(relay_id):
+    """HMAC of a relay id under RELAY_SECRET, or None if signing is disabled."""
+    if not config.RELAY_SECRET or not relay_id:
+        return None
+    return hmac.new(
+        config.RELAY_SECRET.encode(), relay_id.encode(), hashlib.sha256
+    ).hexdigest()
+
+
+def is_trusted_internal_hop(relay_id, signature):
+    """True only for a hop we ourselves signed. Unforgeable without RELAY_SECRET,
+    so an external message cannot pose as an internal hop to skip DMARC."""
+    expected = relay_signature(relay_id)
+    if not expected or not signature:
+        return False
+    return hmac.compare_digest(expected, signature)
 
 
 def find_mailbox(alias_email):

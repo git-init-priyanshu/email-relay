@@ -33,8 +33,9 @@ RELAY_DOMAIN = os.getenv("RELAY_DOMAIN", "mail.qualitytalentgroup.com")
 # header down to just the recipient and the sender.
 MAX_HEADER_RECIPIENTS = int(os.getenv("MAX_HEADER_RECIPIENTS", "20"))
 
-# Drop a message once it has been relayed this many times (loop guard).
-MAX_RELAY_HOPS = int(os.getenv("MAX_RELAY_HOPS", "2"))
+# Drop a message once it has been relayed this many times (loop guard). Must be
+# >= 2: a candidate-to-candidate reply relays twice (alias -> alias -> mailbox).
+MAX_RELAY_HOPS = int(os.getenv("MAX_RELAY_HOPS", "3"))
 
 # What to do with messages SES flags as spam: "drop" or "relay".
 SPAM_ACTION = os.getenv("SPAM_ACTION", "drop")

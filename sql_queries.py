@@ -1,33 +1,39 @@
-FIND_ACTUAL_BY_RELAY_QUERY = """
-    SELECT relay_email, actual_email
+# Alias -> mailbox lookups (forward delivery + reply authorization).
+FIND_MAILBOX_BY_ALIAS_QUERY = """
+    SELECT actual_email
     FROM email_relay_mapping
-    WHERE lower(relay_email) = ANY(%s);
+    WHERE lower(relay_email) = %s;
 """
 
-FIND_RELAY_BY_ACTUAL_QUERY = """
-    SELECT relay_email
+IS_ALIAS_MAILBOX_QUERY = """
+    SELECT 1
     FROM email_relay_mapping
-    WHERE lower(actual_email) = %s;
+    WHERE lower(relay_email) = %s AND lower(actual_email) = %s;
 """
 
-FIND_ALIASES_BY_ACTUAL_QUERY = """
-    SELECT relay_email, actual_email
-    FROM email_relay_mapping
-    WHERE lower(actual_email) = ANY(%s);
+# Per-pair reverse-alias (Contact) lookups.
+FIND_CONTACT_BY_REVERSE_QUERY = """
+    SELECT alias_email, contact_address
+    FROM email_relay_contact
+    WHERE lower(reverse_alias) = %s;
 """
 
-FIND_ROUTE_QUERY = """
-    SELECT forward_from, forward_to
-    FROM email_relay_route
-    WHERE lower(incoming_from) = %s AND lower(incoming_to) = %s;
+FIND_CONTACT_BY_PAIR_QUERY = """
+    SELECT reverse_alias
+    FROM email_relay_contact
+    WHERE lower(alias_email) = %s AND lower(contact_address) = %s;
 """
 
-INSERT_ROUTE_QUERY = """
-    INSERT INTO email_relay_route (incoming_from, incoming_to, forward_from, forward_to)
-    VALUES (%s, %s, %s, %s)
-    ON CONFLICT (incoming_from, incoming_to) DO NOTHING;
+# ON CONFLICT DO NOTHING covers both unique indexes (pair and reverse_alias),
+# so a concurrent insert or a reverse-alias collision is a no-op; the caller
+# re-selects to get the winning row.
+INSERT_CONTACT_QUERY = """
+    INSERT INTO email_relay_contact (alias_email, contact_address, reverse_alias)
+    VALUES (%s, %s, %s)
+    ON CONFLICT DO NOTHING;
 """
 
+# Message-ID threading translation.
 INSERT_MESSAGE_ID_QUERY = """
     INSERT INTO email_relay_message_id (original_id, relay_id)
     VALUES (%s, %s)

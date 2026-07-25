@@ -120,9 +120,6 @@ def send_relayed_email(
         relay_message_id=relay_message_id,
     )
 
-    print("from, to, to_header, cc_header")
-    print(forward_from, forward_to, to_header, cc_header)
-
     _send_via_sendgrid(message, forward_from, forward_to)
 
     print(f"Relayed to {forward_to} as {forward_from} (msgid {relay_message_id})")
